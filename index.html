@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รายงานสถานการณ์หน่วยไตเทียมและมูลค่าน้ำยาฟอกเลือดประเทศไทย</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .stat-card {
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .nav-btn.active {
+            background-color: #0ea5e9;
+            color: white;
+            border-color: #0ea5e9;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#f97316',
+                        accent: '#14b8a6',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="antialiased">
+
+    <!-- Chosen Palette: Clinical Calm (Light Slate Background, Sky Blue Primary, Orange/Teal Accents) -->
+    
+    <!-- Application Structure Plan: The SPA is structured as an Executive Dashboard. It flows from a high-level national summary (Total Units & Value) down to regional comparisons, and finally a specific deep-dive into the Northeast (Isan) region as requested. This top-down architecture helps users understand the macro context before exploring the specific granular data of the target region. Interactive toggles allow users to slice the chemical value data (A vs B) without leaving the context of the page. -->
+    
+    <!-- Visualization & Content Choices: 
+         1. Top Metrics -> Goal: Inform -> Presentation: Distinct KPI Cards -> Justification: Immediate grasp of national scale.
+         2. Regional Unit Distribution -> Goal: Proportions -> Presentation: Donut Chart -> Justification: Shows how the Northeast compares to the rest of the country in total capacity.
+         3. Dialysate A & B Value -> Goal: Compare/Breakdown -> Presentation: Stacked Bar Chart with Interactive Filters -> Justification: Allows users to see total value per region and interactively split between liquid A and B to understand the cost ratio.
+         4. Isan Deep Dive -> Goal: Organize/Detail -> Presentation: Horizontal Bar Chart + Dynamic Details Panel -> Justification: Best for ranking provinces by capacity; clicking provides immediate contextual details without cluttering the main view.
+         Method: HTML/Tailwind for layout, Chart.js for all visualizations. -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl mr-2">&#127973;</span>
+                    <span class="font-bold text-xl text-dark">ระบบข้อมูลหน่วยไตเทียมแห่งประเทศไทย</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-dark mb-2">รายงานวิเคราะห์การกระจายตัวและมูลค่าทรัพยากรหน่วยไตเทียม</h1>
+            <p class="text-gray-600 text-lg">ภาพรวมระดับประเทศ เจาะลึกภูมิภาคตะวันออกเฉียงเหนือ (อีสาน) และการวิเคราะห์สัดส่วนมูลค่าน้ำยาฟอกเลือดชนิด A และ B ประจำปี</p>
+        </header>
+
+        <section class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-500 font-medium text-sm">จำนวนหน่วยไตเทียมรวม (ทั่วประเทศ)</h3>
+                        <span class="text-2xl">&#127973;</span>
+                    </div>
+                    <p class="text-3xl font-bold text-dark" id="total-units">1,050 <span class="text-lg font-normal text-gray-500">หน่วย</span></p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-500 font-medium text-sm">หน่วยไตเทียมภาคอีสาน</h3>
+                        <span class="text-2xl">&#128205;</span>
+                    </div>
+                    <p class="text-3xl font-bold text-primary" id="isan-units">280 <span class="text-lg font-normal text-gray-500">หน่วย</span></p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-500 font-medium text-sm">มูลค่าน้ำยารวม (A+B) ทั่วประเทศ</h3>
+                        <span class="text-2xl">&#128176;</span>
+                    </div>
+                    <p class="text-3xl font-bold text-dark" id="total-value">2,500 <span class="text-lg font-normal text-gray-500">ล้านบาท</span></p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 stat-card">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-gray-500 font-medium text-sm">สัดส่วนมูลค่า A ต่อ B</h3>
+                        <span class="text-2xl">&#128167;</span>
+                    </div>
+                    <p class="text-3xl font-bold text-accent">60 : 40 <span class="text-lg font-normal text-gray-500">%</span></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold text-dark mb-6 border-l-4 border-primary pl-3">1. ภาพรวมการกระจายตัวและมูลค่าทรัพยากรระดับภูมิภาค</h2>
+            <p class="text-gray-600 mb-6">ส่วนนี้แสดงสัดส่วนของจำนวนหน่วยบริการไตเทียมว่ากระจุกตัวอยู่ที่ภูมิภาคใดบ้าง พร้อมทั้งวิเคราะห์มูลค่าการใช้น้ำยาฟอกเลือด (Dialysate) ซึ่งแบ่งเป็นกรด (Part A) และด่าง (Part B) ตามแต่ละภูมิภาค ผู้ใช้สามารถเลือกดูข้อมูลเฉพาะน้ำยาแต่ละชนิดได้</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-bold text-center mb-2">สัดส่วนหน่วยไตเทียมแยกตามภูมิภาค</h3>
+                    <p class="text-sm text-gray-500 text-center mb-4">จำนวนสถานที่ให้บริการฟอกเลือดด้วยเครื่องไตเทียม</p>
+                    <div class="chart-container">
+                        <canvas id="regionUnitsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex flex-col sm:flex-row justify-between items-center mb-2">
+                        <h3 class="text-lg font-bold">มูลค่าน้ำยา A และ B แยกตามภูมิภาค</h3>
+                        <div class="flex space-x-2 mt-2 sm:mt-0">
+                            <button onclick="updateFluidChart('all')" id="btn-all" class="nav-btn active px-3 py-1 text-sm border border-gray-300 rounded-md transition-colors">รวม A+B</button>
+                            <button onclick="updateFluidChart('A')" id="btn-A" class="nav-btn px-3 py-1 text-sm border border-gray-300 rounded-md transition-colors">เฉพาะ A</button>
+                            <button onclick="updateFluidChart('B')" id="btn-B" class="nav-btn px-3 py-1 text-sm border border-gray-300 rounded-md transition-colors">เฉพาะ B</button>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">(หน่วย: ล้านบาท)</p>
+                    <div class="chart-container">
+                        <canvas id="fluidValueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mb-12">
+            <h2 class="text-2xl font-bold text-dark mb-4 border-l-4 border-secondary pl-3">2. เจาะลึกข้อมูลหน่วยไตเทียม: ภาคตะวันออกเฉียงเหนือ (อีสาน)</h2>
+            <p class="text-gray-600 mb-8">ภูมิภาคตะวันออกเฉียงเหนือมีประชากรหนาแน่น การกระจายตัวของหน่วยบริการจึงมีความสำคัญอย่างยิ่ง แผนภูมิด้านล่างแสดงจังหวัดที่มีจำนวนหน่วยไตเทียมสูงสุดในภูมิภาค <strong>โปรดคลิกที่แถบกราฟเพื่อดูรายละเอียดโครงสร้างบริการของแต่ละจังหวัด</strong></p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div class="lg:col-span-2 chart-container" style="height: 400px; max-width: 100%;">
+                    <canvas id="isanProvincesChart"></canvas>
+                </div>
+                
+                <div class="bg-slate-50 p-6 rounded-lg border border-slate-200 h-full">
+                    <h3 class="text-xl font-bold text-dark mb-4 border-b border-slate-300 pb-2" id="detail-title">ข้อมูลเชิงลึกรายจังหวัด</h3>
+                    <div id="detail-content" class="text-gray-600">
+                        <p class="mb-4 text-center text-slate-400 italic mt-10">&#128070; โปรดคลิกที่แถบกราฟจังหวัดทางซ้ายมือเพื่อดูรายละเอียดจำนวนเตียง ภาครัฐ และเอกชน</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="bg-blue-50 rounded-xl p-8 border border-blue-100">
+            <h3 class="text-xl font-bold text-dark mb-3">&#128221; บทสรุปสำหรับผู้บริหาร (Executive Summary)</h3>
+            <ul class="list-disc pl-5 text-gray-700 space-y-2">
+                <li><strong>การเข้าถึงบริการ:</strong> ประเทศไทยมีหน่วยไตเทียมรวมประมาณ 1,050 แห่ง โดยภาคกลางและกทม. มีความหนาแน่นสูงสุด (40%) รองลงมาคือภาคอีสาน (27%) ซึ่งสะท้อนถึงความพยายามในการกระจายบริการไปยังส่วนภูมิภาคที่มีประชากรสูง</li>
+                <li><strong>โครงสร้างภาคอีสาน:</strong> จังหวัดใหญ่เช่น นครราชสีมา ขอนแก่น และอุบลราชธานี เป็นศูนย์กลางหลักในการรับบริการ โดยมีสัดส่วนของหน่วยบริการภาครัฐมากกว่าภาคเอกชนอย่างชัดเจน (เฉลี่ย 65:35)</li>
+                <li><strong>ตลาดน้ำยาฟอกเลือด:</strong> มูลค่ารวมทั่วประเทศสูงถึง 2,500 ล้านบาท โดยน้ำยา Part A (Acid) มีมูลค่าสูงกว่า Part B (Bicarbonate) ในอัตราส่วนประมาณ 60:40 ตามปริมาณการใช้และต้นทุนการผลิต ภาคอีสานมีมูลค่าการใช้น้ำยารวมอยู่ที่ประมาณ 600 ล้านบาทต่อปี</li>
+            </ul>
+        </section>
+
+    </main>
+
+    <footer class="bg-dark text-white py-6 mt-12 text-center">
+        <p class="text-sm opacity-70">ข้อมูลจำลองเพื่อการสาธิตโครงสร้างระบบสารสนเทศทางสุขภาพ (Interactive Dashboard Demonstration)</p>
+    </footer>
+
+    <script>
+        const appData = {
+            regions: [
+                { name: 'ภาคกลาง/กทม.', units: 420, valA: 660, valB: 440 },
+                { name: 'ภาคอีสาน', units: 280, valA: 360, valB: 240 },
+                { name: 'ภาคใต้', units: 200, valA: 270, valB: 180 },
+                { name: 'ภาคเหนือ', units: 150, valA: 210, valB: 140 }
+            ],
+            isan: [
+                { prov: 'นครราชสีมา', units: 45, public: 30, private: 15, beds: 650 },
+                { prov: 'ขอนแก่น', units: 38, public: 25, private: 13, beds: 580 },
+                { prov: 'อุบลราชธานี', units: 35, public: 22, private: 13, beds: 520 },
+                { prov: 'อุดรธานี', units: 32, public: 20, private: 12, beds: 480 },
+                { prov: 'ร้อยเอ็ด', units: 20, public: 15, private: 5, beds: 290 },
+                { prov: 'จังหวัดอื่นๆ (รวม)', units: 110, public: 80, private: 30, beds: 1500 }
+            ]
+        };
+
+        let regionChartObj = null;
+        let fluidChartObj = null;
+        let isanChartObj = null;
+
+        function initCharts() {
+            Chart.defaults.font.family = "'Sarabun', sans-serif";
+            Chart.defaults.color = '#475569';
+
+            const ctxRegion = document.getElementById('regionUnitsChart').getContext('2d');
+            regionChartObj = new Chart(ctxRegion, {
+                type: 'doughnut',
+                data: {
+                    labels: appData.regions.map(r => r.name),
+                    datasets: [{
+                        data: appData.regions.map(r => r.units),
+                        backgroundColor: ['#0ea5e9', '#f97316', '#14b8a6', '#8b5cf6'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    let val = context.raw;
+                                    let pct = Math.round((val / total) * 100);
+                                    return ` ${context.label}: ${val} หน่วย (${pct}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+
+            const ctxFluid = document.getElementById('fluidValueChart').getContext('2d');
+            fluidChartObj = new Chart(ctxFluid, {
+                type: 'bar',
+                data: {
+                    labels: appData.regions.map(r => r.name),
+                    datasets: [
+                        {
+                            label: 'น้ำยา A (Acid)',
+                            data: appData.regions.map(r => r.valA),
+                            backgroundColor: '#14b8a6',
+                            stack: 'Stack 0'
+                        },
+                        {
+                            label: 'น้ำยา B (Bicarbonate)',
+                            data: appData.regions.map(r => r.valB),
+                            backgroundColor: '#f97316',
+                            stack: 'Stack 0'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true },
+                        y: { 
+                            stacked: true,
+                            title: { display: true, text: 'มูลค่า (ล้านบาท)' }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            });
+
+            const ctxIsan = document.getElementById('isanProvincesChart').getContext('2d');
+            isanChartObj = new Chart(ctxIsan, {
+                type: 'bar',
+                data: {
+                    labels: appData.isan.map(i => i.prov),
+                    datasets: [{
+                        label: 'จำนวนหน่วยไตเทียม',
+                        data: appData.isan.map(i => i.units),
+                        backgroundColor: '#0ea5e9',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            showIsanDetails(index);
+                        }
+                    },
+                    onHover: (e, elements) => {
+                        e.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: () => ' (คลิกเพื่อดูรายละเอียด)'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'จำนวนหน่วย' } }
+                    }
+                }
+            });
+        }
+
+        function updateFluidChart(mode) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-primary', 'text-white', 'border-primary');
+                btn.classList.add('border-gray-300');
+            });
+            
+            let activeBtn = document.getElementById(`btn-${mode}`);
+            activeBtn.classList.add('active');
+            activeBtn.classList.remove('border-gray-300');
+
+            if (mode === 'all') {
+                fluidChartObj.data.datasets[0].hidden = false;
+                fluidChartObj.data.datasets[1].hidden = false;
+                fluidChartObj.options.scales.x.stacked = true;
+                fluidChartObj.options.scales.y.stacked = true;
+            } else if (mode === 'A') {
+                fluidChartObj.data.datasets[0].hidden = false;
+                fluidChartObj.data.datasets[1].hidden = true;
+                fluidChartObj.options.scales.x.stacked = false;
+                fluidChartObj.options.scales.y.stacked = false;
+            } else if (mode === 'B') {
+                fluidChartObj.data.datasets[0].hidden = true;
+                fluidChartObj.data.datasets[1].hidden = false;
+                fluidChartObj.options.scales.x.stacked = false;
+                fluidChartObj.options.scales.y.stacked = false;
+            }
+            fluidChartObj.update();
+        }
+
+        function showIsanDetails(index) {
+            const data = appData.isan[index];
+            const titleEl = document.getElementById('detail-title');
+            const contentEl = document.getElementById('detail-content');
+            
+            titleEl.innerHTML = `<span class="text-primary">&#128205; จังหวัด${data.prov}</span>`;
+            
+            let publicPct = Math.round((data.public / data.units) * 100);
+            let privatePct = 100 - publicPct;
+
+            contentEl.innerHTML = `
+                <div class="mb-4">
+                    <span class="block text-sm text-gray-500 mb-1">จำนวนหน่วยไตเทียมรวม</span>
+                    <span class="text-3xl font-bold text-dark">${data.units} <span class="text-base font-normal">แห่ง</span></span>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-6 border-t border-slate-200 pt-4">
+                    <div>
+                        <span class="block text-xs text-gray-500">สถานพยาบาลรัฐ</span>
+                        <span class="text-xl font-bold text-accent">${data.public}</span> <span class="text-xs">(${publicPct}%)</span>
+                    </div>
+                    <div>
+                        <span class="block text-xs text-gray-500">สถานพยาบาลเอกชน</span>
+                        <span class="text-xl font-bold text-secondary">${data.private}</span> <span class="text-xs">(${privatePct}%)</span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                    <span class="block text-sm text-gray-500 mb-2">ประมาณการจำนวนเตียงฟอกเลือดรวม</span>
+                    <div class="flex items-center">
+                        <span class="text-2xl mr-2">&#128716;</span>
+                        <span class="text-2xl font-bold text-dark">${data.beds} <span class="text-base font-normal text-gray-600">เตียง</span></span>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.onload = () => {
+            initCharts();
+        };
+    </script>
+</body>
+</html>
